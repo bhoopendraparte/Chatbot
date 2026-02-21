@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TubeChat Hacker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        }
+        body {
+            background: var(--bg-gradient);
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            overflow: hidden; /* Prevent body scroll, manage internally */
+        }
+        
+        /* Glassmorphism Utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            transition: all 0.2s ease;
+        }
+        .glass-input:focus {
+            outline: none;
+            border-color: rgba(99, 102, 241, 0.5);
+            background: rgba(0, 0, 0, 0.5);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        
+        /* Chat Bubbles */
+        .msg-user {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            border-radius: 18px 18px 4px 18px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.2);
+        }
+        .msg-ai {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 18px 18px 18px 4px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease forwards; }
+        
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .spinner { animation: spin 1s linear infinite; }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+    </style>
+</head>
+<body class="h-[100dvh] w-full flex justify-center items-center">
+
+    <div class="relative w-full h-[100dvh] max-w-md flex flex-col mx-auto shadow-2xl overflow-hidden glass">
+        
+        <header class="glass-panel px-4 py-3 flex justify-between items-center z-20">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg">
+                    <i class="fa-brands fa-youtube text-white text-sm"></i>
+                </div>
+                <h1 class="font-bold text-lg tracking-wide">TubeChat <span class="text-indigo-400 font-normal">Hacker</span></h1>
+            </div>
+            <button id="settingsBtn" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors">
+                <i class="fa-solid fa-gear text-slate-300"></i>
+            </button>
+        </header>
+
+        <div id="videoSetupPanel" class="p-4 z-10 glass-panel border-b border-t-0">
+            <div class="text-sm text-slate-300 mb-2 font-medium"><i class="fa-solid fa-link mr-1"></i> Target Video</div>
+            <div class="flex gap-2">
+                <input type="url" id="youtubeUrl" placeholder="Paste YouTube URL..." class="glass-input rounded-xl px-4 py-2 w-full text-sm placeholder-slate-400">
+                <button id="loadVideoBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl px-4 py-2 font-medium transition-colors flex items-center justify-center min-w-[80px]">
+                    <span id="loadText">Load</span>
+                    <i id="loadSpinner" class="fa-solid fa-circle-notch spinner hidden"></i>
+                </button>
+            </div>
+            <div id="videoStatus" class="text-xs text-emerald-400 mt-2 hidden"><i class="fa-solid fa-check-circle mr-1"></i> Transcript hijacked successfully.</div>
+        </div>
+
+        <div id="chatBox" class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 pb-24 relative z-0">
+            <div class="flex flex-col items-center justify-center h-full text-slate-400 opacity-50 select-none">
+                <i class="fa-solid fa-ghost text-4xl mb-3"></i>
+                <p class="text-sm">Waiting for a target video...</p>
+            </div>
+        </div>
+
+        <div class="absolute bottom-0 w-full p-4 glass-panel z-20">
+            <form id="chatForm" class="flex gap-2">
+                <input type="text" id="userInput" placeholder="Ask anything about the video..." autocomplete="off" class="glass-input rounded-2xl px-4 py-3 w-full text-sm placeholder-slate-400" disabled>
+                <button type="submit" id="sendBtn" class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl w-12 h-12 flex items-center justify-center flex-shrink-0 opacity-50 transition-opacity" disabled>
+                    <i id="sendIcon" class="fa-solid fa-paper-plane"></i>
+                    <i id="chatSpinner" class="fa-solid fa-circle-notch spinner hidden"></i>
+                </button>
+            </form>
+        </div>
+
+        <div id="settingsModal" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex-col justify-end">
+            <div class="glass border border-white/10 rounded-t-3xl p-6 transform transition-transform translate-y-full" id="modalContent">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold"><i class="fa-solid fa-sliders mr-2"></i> LLM Configuration</h2>
+                    <button id="closeSettings" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">OpenRouter API Key</label>
+                        <input type="password" id="apiKeyInput" placeholder="sk-or-v1-..." class="glass-input rounded-xl px-4 py-3 w-full text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Model Name (Manual Entry)</label>
+                        <input type="text" id="modelNameInput" placeholder="e.g., google/gemini-2.5-flash" class="glass-input rounded-xl px-4 py-3 w-full text-sm font-mono">
+                        <p class="text-[10px] text-slate-500 mt-1">Exact OpenRouter model ID required.</p>
+                    </div>
+                </div>
+                
+                <button id="saveSettingsBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl py-3 font-medium transition-colors">
+                    Save Configuration
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App State
+        let videoContext = "";
+        let chatHistory = [];
+        
+        // DOM Elements
+        const settingsBtn = document.getElementById('settingsBtn');
+        const closeSettings = document.getElementById('closeSettings');
+        const settingsModal = document.getElementById('settingsModal');
+        const modalContent = document.getElementById('modalContent');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const modelNameInput = document.getElementById('modelNameInput');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        
+        const youtubeUrl = document.getElementById('youtubeUrl');
+        const loadVideoBtn = document.getElementById('loadVideoBtn');
+        const loadText = document.getElementById('loadText');
+        const loadSpinner = document.getElementById('loadSpinner');
+        const videoStatus = document.getElementById('videoStatus');
+        
+        const chatBox = document.getElementById('chatBox');
+        const chatForm = document.getElementById('chatForm');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const sendIcon = document.getElementById('sendIcon');
+        const chatSpinner = document.getElementById('chatSpinner');
+
+        // Initialize App
+        function init() {
+            apiKeyInput.value = localStorage.getItem('or_api_key') || '';
+            modelNameInput.value = localStorage.getItem('or_model_name') || '';
+            
+            // Check if settings are missing and prompt user
+            if (!apiKeyInput.value || !modelNameInput.value) {
+                setTimeout(openModal, 500);
+            }
+        }
+
+        // --- Settings Modal Logic ---
+        function openModal() {
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
+            // Slight delay for animation to work
+            setTimeout(() => {
+                modalContent.classList.remove('translate-y-full');
+            }, 10);
+        }
+
+        function closeModal() {
+            modalContent.classList.add('translate-y-full');
+            setTimeout(() => {
+                settingsModal.classList.add('hidden');
+                settingsModal.classList.remove('flex');
+            }, 300); // match transition duration
+        }
+
+        settingsBtn.addEventListener('click', openModal);
+        closeSettings.addEventListener('click', closeModal);
+        settingsModal.addEventListener('click', (e) => {
+            if(e.target === settingsModal) closeModal();
+        });
+
+        saveSettingsBtn.addEventListener('click', () => {
+            const key = apiKeyInput.value.trim();
+            const model = modelNameInput.value.trim();
+            
+            if (!key || !model) {
+                alert('Both API Key and Model Name are required.');
+                return;
+            }
+            
+            localStorage.setItem('or_api_key', key);
+            localStorage.setItem('or_model_name', model);
+            closeModal();
+        });
+
+        // --- Transcript Fetching (The Hack) ---
+        loadVideoBtn.addEventListener('click', async () => {
+            const url = youtubeUrl.value.trim();
+            if (!url) return alert('Please enter a valid YouTube URL.');
+
+            // UI Loading state
+            loadText.classList.add('hidden');
+            loadSpinner.classList.remove('hidden');
+            loadVideoBtn.disabled = true;
+            videoStatus.classList.add('hidden');
+
+            try {
+                const response = await fetch(`https://r.jina.ai/${encodeURIComponent(url)}`);
+                if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+                
+                const text = await response.text();
+                
+                if (text && text.length > 50) {
+                    videoContext = text;
+                    videoStatus.classList.remove('hidden');
+                    
+                    // Enable chat interface
+                    userInput.disabled = false;
+                    sendBtn.disabled = false;
+                    sendBtn.classList.remove('opacity-50');
+                    
+                    // Clear initial empty state in chat
+                    chatBox.innerHTML = '';
+                    addMessage('System', 'Video loaded successfully. What would you like to know about it?', 'ai');
+                    
+                    // Optionally collapse the setup panel for space
+                    setTimeout(() => {
+                        document.getElementById('videoSetupPanel').style.display = 'none';
+                    }, 2000);
+                } else {
+                    throw new Error("Transcript empty or unavailable.");
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Failed to fetch transcript. Check the URL or ensure the video has closed captions available.');
+            } finally {
+                // UI Restore state
+                loadText.classList.remove('hidden');
+                loadSpinner.classList.add('hidden');
+                loadVideoBtn.disabled = false;
+            }
+        });
+
+        // --- Chat & LLM Logic ---
+        function addMessage(sender, text, type) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex w-full animate-fade-in ${type === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[85%] px-4 py-3 text-sm leading-relaxed ${type === 'user' ? 'msg-user text-white' : 'msg-ai text-slate-200'}`;
+            
+            // Basic markdown handling for line breaks
+            bubble.innerHTML = text.replace(/\n/g, '<br>');
+            
+            wrapper.appendChild(bubble);
+            chatBox.appendChild(wrapper);
+            
+            // Scroll to bottom
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const question = userInput.value.trim();
+            if (!question) return;
+
+            const apiKey = localStorage.getItem('or_api_key');
+            const modelName = localStorage.getItem('or_model_name');
+
+            if (!apiKey || !modelName) {
+                alert('Please configure your API Key and Model in Settings first.');
+                openModal();
+                return;
+            }
+
+            if (!videoContext) {
+                alert('Please load a video first.');
+                return;
+            }
+
+            // Update UI
+            addMessage('You', question, 'user');
+            userInput.value = '';
+            userInput.disabled = true;
+            sendIcon.classList.add('hidden');
+            chatSpinner.classList.remove('hidden');
+            
+            // Append to local history for context
+            chatHistory.push({ role: 'user', content: question });
+
+            // Prepare messages payload
+            const messages = [
+                { 
+                    role: "system", 
+                    content: "You are a helpful AI assistant. You have been provided with the transcript of a YouTube video. Answer the user's questions based primarily on the transcript context below.\n\n--- TRANSCRIPT START ---\n" + videoContext + "\n--- TRANSCRIPT END ---\n"
+                },
+                ...chatHistory
+            ];
+
+            try {
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${apiKey}`,
+                        "HTTP-Referer": window.location.href, // Recommended by OpenRouter
+                        "X-Title": "TubeChat Hacker", // Recommended by OpenRouter
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        model: modelName,
+                        messages: messages
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || `API Error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const aiResponse = data.choices[0].message.content;
+
+                // Add to UI and history
+                addMessage('AI', aiResponse, 'ai');
+                chatHistory.push({ role: 'assistant', content: aiResponse });
+
+            } catch (error) {
+                console.error(error);
+                addMessage('System', `Error: ${error.message}. Check your API key and model name.`, 'ai');
+                chatHistory.pop(); // Remove the user message from history if the request failed
+            } finally {
+                // Restore UI
+                userInput.disabled = false;
+                sendIcon.classList.remove('hidden');
+                chatSpinner.classList.add('hidden');
+                userInput.focus();
+            }
+        });
+
+        // Run init
+        init();
+    </script>
+</body>
+</html>
